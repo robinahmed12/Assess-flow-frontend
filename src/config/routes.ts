@@ -24,6 +24,7 @@ export const ROUTES = {
   recruiterAssessments: "/recruiter/assessments",
   recruiterCompany: "/recruiter/company",
   recruiterBilling: "/recruiter/billing",
+  recruiterBillingHistory: "/recruiter/billing/history",
   adminDashboard: "/admin/dashboard",
   adminUsers: "/admin/users",
   adminAuditLogs: "/admin/audit-logs",
