@@ -1,6 +1,10 @@
 "use client";
 
-import { ShieldAlert, UserCheck, UserX } from "lucide-react";
+import {
+  ShieldWarningIcon,
+  UserCheckIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react";
 
 import {
   AlertDialog,
@@ -38,56 +42,76 @@ export function UserStatusDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className="rounded-2xl border border-[#E6DCD0] bg-white p-6 shadow-xl">
         <AlertDialogHeader>
           <AlertDialogMedia
             className={
               isSuspending
-                ? "bg-destructive/10 text-destructive"
-                : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                ? "rounded-xl bg-rose-500/10 text-rose-600 ring-1 ring-rose-200"
+                : "rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-200"
             }
           >
-            {isSuspending ? <UserX className="size-5" /> : <UserCheck className="size-5" />}
+            {isSuspending ? (
+              <UserMinusIcon className="size-5" weight="bold" />
+            ) : (
+              <UserCheckIcon className="size-5" weight="bold" />
+            )}
           </AlertDialogMedia>
 
-          <AlertDialogTitle>
-            {isSuspending ? "Suspend" : "Reactivate"} {user?.name ?? "user"}?
+          <AlertDialogTitle className="font-heading text-lg font-bold text-[#111322]">
+            {isSuspending ? "Suspend account access for" : "Reactivate account for"}{" "}
+            <span className="text-[#B8621B]">{user?.name ?? "user"}</span>?
           </AlertDialogTitle>
 
-          <AlertDialogDescription>
+          <AlertDialogDescription className="text-xs leading-relaxed text-[#5A5D70]">
             {isSuspending ? (
               <>
-                <span className="font-medium">{user?.email}</span> will no longer be able to sign
-                in. Their data is retained and this can be reversed at any time.
+                <span className="font-mono font-semibold text-[#111322]">
+                  {user?.email}
+                </span>{" "}
+                will immediately lose sign-in access and active sessions will be blocked. All
+                historical assessment records are preserved and access can be restored anytime.
               </>
             ) : (
               <>
-                <span className="font-medium">{user?.email}</span> will regain access to their
-                account.
+                <span className="font-mono font-semibold text-[#111322]">
+                  {user?.email}
+                </span>{" "}
+                will immediately regain full access to their workspace and assessments.
               </>
             )}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         {errorMessage ? (
-          <p className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+          <p className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
+            <ShieldWarningIcon className="mt-0.5 size-4 shrink-0" weight="bold" />
             {errorMessage}
           </p>
         ) : null}
 
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+        <AlertDialogFooter className="mt-2 gap-2">
+          <AlertDialogCancel
+            disabled={isPending}
+            className="rounded-xl border-[#E6DCD0] text-xs font-semibold text-[#5A5D70]"
+          >
+            Cancel
+          </AlertDialogCancel>
 
           <AlertDialogAction
             disabled={isPending || !user}
             onClick={() => {
               if (user) onConfirm(user);
             }}
+            className={
+              isSuspending
+                ? "rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-700"
+                : "rounded-xl bg-[#262A56] text-xs font-bold text-white hover:bg-[#181B38]"
+            }
           >
             {isPending
-              ? "Saving…"
-              : `Yes, ${STATUS_LABELS[nextStatus].toLowerCase()} this user`}
+              ? "Updating access..."
+              : `Confirm ${STATUS_LABELS[nextStatus].toLowerCase()} status`}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
