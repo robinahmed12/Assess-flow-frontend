@@ -1,640 +1,177 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "@tanstack/react-form";
-import { z } from "zod";
+import { FilePdfIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 
 import { ROUTES } from "@/src/config/routes";
-import { cn } from "@/src/shared/utils";
-import { Button } from "@/src/shared/components/ui/button";
-import { Input } from "@/src/shared/components/ui/input";
-import { Label } from "@/src/shared/components/ui/label";
-import { Alert, AlertDescription } from "@/src/shared/components/ui/alert";
-import { Badge } from "@/src/shared/components/ui/badge";
-import { Separator } from "@/src/shared/components/ui/separator";
-
-import { recruiterRegisterSchema, otpSchema } from "../../schemas";
-import type { VerifyRecruiterOtpRequestDto } from "../../types";
+import { recruiterRegisterSchema } from "../../schemas";
 import { useRegisterRecruiter, useVerifyRecruiterOtp } from "../../hooks";
-import { toast } from "sonner";
+import { AuthLayout } from "../auth-layout";
+import { AuthError, AuthField, AuthHeading, AuthMotion, AuthSteps, AuthSubmit, authError, authValidation, focusInvalid, validateField } from "../auth-ui";
+import { VerificationForm } from "../verification-form";
+import styles from "../auth.module.css";
 
-type RecruiterRegisterFormValues = {
-  name: string;
-  email: string;
-  password: string;
-  companyName: string;
-  companyLicensePaper: File | null;
-  selfDocument: File | null;
+const steps = ["Company and account", "Verify email"] as const;
+const initialValues = {
+  name: "", email: "", password: "", companyName: "",
+  companyLicensePaper: null as File | null,
+  selfDocument: null as File | null,
 };
 
-function getErrorMessage(error: unknown) {
-  if (error instanceof Error) return error.message;
-  return "Something went wrong. Please try again.";
-}
-
 function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024
+    ? `${Math.round(bytes / 1024)} KB`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function AlertIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="size-4">
-      <circle cx="10" cy="10" r="9" stroke="currentColor" strokeWidth="1.4" />
-      <path
-        d="M10 6v5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-      <circle cx="10" cy="13.5" r="0.9" fill="currentColor" />
-    </svg>
-  );
-}
-
-function MailIcon() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      className="size-4 text-muted-foreground"
-    >
-      <rect
-        x="3"
-        y="5"
-        width="14"
-        height="10"
-        rx="1.5"
-        stroke="currentColor"
-        strokeWidth="1.3"
-      />
-      <path
-        d="M3.5 5.5L10 11l6.5-5.5"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function FileIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="size-4 text-primary">
-      <path
-        d="M6 3h5.5L15 6.5V16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M11 3v3.5H14.5"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function UploadIcon() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      className="size-4 text-muted-foreground"
-    >
-      <path
-        d="M10 13V4"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M6.5 7.5 10 4l3.5 3.5"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M4 14v1.5A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5V14"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function XIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="size-3.5">
-      <path
-        d="M5 5l10 10M15 5 5 15"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-/** Two dots showing which stage of registration the person is on. */
-function StepTracker({ step }: { step: 1 | 2 }) {
-  return (
-    <div className="mb-5 flex items-center gap-2">
-      {[1, 2].map((s) => (
-        <div key={s} className="flex flex-1 items-center gap-2">
-          <span
-            className={cn(
-              "flex size-5 items-center justify-center rounded-full text-[10px] font-medium transition-colors",
-              step >= s
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground",
-            )}
-          >
-            {s}
-          </span>
-          <span
-            className={cn(
-              "text-[11px] font-medium",
-              step >= s ? "text-foreground" : "text-muted-foreground",
-            )}
-          >
-            {s === 1 ? "Company & account" : "Verify email"}
-          </span>
-          {s === 1 ? (
-            <span
-              className={cn(
-                "h-px flex-1",
-                step >= 2 ? "bg-primary" : "bg-border",
-              )}
-            />
-          ) : null}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function SectionLabel({ index, title }: { index: string; title: string }) {
-  return (
-    <div className="flex items-center gap-2">
-      <Badge variant="secondary" className="rounded-full px-1.5">
-        {index}
-      </Badge>
-      <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-        {title}
-      </span>
-    </div>
-  );
-}
-
-type FileFieldProps = {
+function PdfField({ id, label, file, onChange, onBlur, error }: {
   id: string;
-  value: File | null;
+  label: string;
+  file: File | null;
   onChange: (file: File | null) => void;
   onBlur: () => void;
   error?: string;
-};
-
-/** Click-to-upload control for a single required PDF, with a preview once selected. */
-function PdfFileField({ id, value, onChange, onBlur, error }: FileFieldProps) {
-  if (value) {
-    return (
-      <div
-        className={cn(
-          "flex items-center gap-3 border px-3 py-2.5",
-          error
-            ? "border-destructive/60 bg-destructive/5"
-            : "border-primary/25 bg-primary/5",
-        )}
-      >
-        <FileIcon />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium text-foreground">
-            {value.name}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {formatFileSize(value.size)}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          className="flex size-6 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-destructive"
-          aria-label="Remove file"
-        >
-          <XIcon />
-        </button>
-      </div>
-    );
-  }
+}) {
+  const input = useRef<HTMLInputElement>(null);
 
   return (
-    <label
-      htmlFor={id}
-      className={cn(
-        "flex cursor-pointer items-center gap-3 border border-dashed px-3 py-2.5 transition-colors hover:border-primary/50 hover:bg-primary/5",
-        error ? "border-destructive/60" : "border-border",
-      )}
-    >
-      <UploadIcon />
-      <span className="text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">Click to upload</span> ·
-        PDF, up to 5MB
-      </span>
-      <input
-        id={id}
-        name={id}
-        type="file"
-        accept="application/pdf"
-        className="sr-only"
-        onBlur={onBlur}
-        onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-      />
-    </label>
+    <div className={styles.field}>
+      <label className={styles.uploadTitle} htmlFor={id} id={`${id}-label`}>{label}</label>
+      <p className={styles.hint} id={`${id}-hint`}>PDF only, up to 5 MB.</p>
+      <div className={styles.upload} data-invalid={Boolean(error)}>
+        {file ? <FilePdfIcon aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" />}
+        <div className={styles.uploadInfo}>
+          <span id={`${id}-file`}>{file ? file.name : "No file selected"}</span>
+          {file && <small>{formatFileSize(file.size)}</small>}
+        </div>
+        <label className={styles.uploadAction}>
+          {file ? "Replace" : "Choose PDF"}
+          <input ref={input} className="sr-only" id={id} name={id} type="file" accept="application/pdf"
+            aria-labelledby={`${id}-label`} aria-invalid={Boolean(error)}
+            aria-describedby={`${id}-hint ${id}-file${error ? ` ${id}-error` : ""}`}
+            onBlur={onBlur} onChange={(event) => onChange(event.target.files?.[0] ?? null)} />
+        </label>
+        {file && <button className={styles.removeFile} type="button" aria-label={`Remove ${label.toLowerCase()}`}
+          onClick={() => {
+            if (input.current) input.current.value = "";
+            onChange(null);
+            input.current?.focus();
+          }}>Remove</button>}
+      </div>
+      {error && <p className={styles.fieldError} id={`${id}-error`}>{error}</p>}
+    </div>
   );
 }
 
 export function RecruiterRegisterForm() {
   const router = useRouter();
+  const element = useRef<HTMLFormElement>(null);
   const [registeredEmail, setRegisteredEmail] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const registration = useRegisterRecruiter();
+  const verification = useVerifyRecruiterOtp();
 
-  const registerMutation = useRegisterRecruiter();
-  const verifyOtpMutation = useVerifyRecruiterOtp();
-
-  const registerForm = useForm({
-    defaultValues: {
-      name: "",
-      email: "",
-      password: "",
-      companyName: "",
-      companyLicensePaper: null,
-      selfDocument: null,
-    } as RecruiterRegisterFormValues,
+  const form = useForm({
+    validationLogic: authValidation,
+    defaultValues: initialValues,
+    onSubmitInvalid: () => focusInvalid(element.current),
     onSubmit: async ({ value }) => {
-      setFormError(null);
-      const result = recruiterRegisterSchema.safeParse(value);
-
-      if (!result.success) {
-        setFormError(
-          result.error.issues[0]?.message ??
-            "Please fix the highlighted fields.",
-        );
-        return;
-      } else {
-        toast.success(
-          "Registration successful! Please check your email for the verification code.",
-        );
-      }
-
-      await registerMutation.mutateAsync(result.data);
-      setRegisteredEmail(result.data.email);
-    },
-  });
-
-  const otpForm = useForm({
-    defaultValues: {
-      email: registeredEmail,
-      otp: "",
-    } satisfies VerifyRecruiterOtpRequestDto,
-    onSubmit: async ({ value }) => {
+      const payload = recruiterRegisterSchema.parse(value);
       try {
-        const payload = otpSchema.parse({ ...value, email: registeredEmail });
-        console.log("Verifying OTP with payload:", payload);
-        await verifyOtpMutation.mutateAsync(payload);
-
-        toast.success("OTP verified successfully! Redirecting…");
-        router.replace(ROUTES.recruiterDashboard);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      } catch (err: any) {
-        toast.error(err?.message ?? "Failed to verify OTP. Please try again.");
+        await registration.mutateAsync(payload);
+        setRegisteredEmail(payload.email);
+      } catch {
+        // The mutation error is shown with the form.
       }
     },
   });
+
+  if (verified) {
+    return (
+      <AuthLayout variant="verification">
+        <AuthMotion kind="success" />
+        <AuthHeading title="Email verified" focus description={<span role="status">Opening your recruiter dashboard…</span>} />
+      </AuthLayout>
+    );
+  }
 
   if (registeredEmail) {
     return (
-      <div>
-        <StepTracker step={2} />
-
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            void otpForm.handleSubmit();
-          }}
-        >
-          <div className="flex items-start gap-2.5 border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs text-foreground">
-            <MailIcon />
-            <p>
-              We sent a 6-digit code to{" "}
-              <span className="font-medium">{registeredEmail}</span>. Enter it
-              below to activate your recruiter account.
-            </p>
-          </div>
-
-          <otpForm.Field
-            name="otp"
-            validators={{
-              onBlur: ({ value }) => {
-                const result = z
-                  .string()
-                  .regex(/^\d{6}$/, "OTP must be exactly 6 digits")
-                  .safeParse(value);
-                return result.success
-                  ? undefined
-                  : result.error.issues[0]?.message;
-              },
-            }}
-          >
-            {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor={field.name}>Verification code</Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  placeholder="••••••"
-                  maxLength={6}
-                  className="h-11 text-center text-base tracking-[0.5em]"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
-                {field.state.meta.errors.length > 0 ? (
-                  <p className="text-xs text-destructive">
-                    {field.state.meta.errors[0]}
-                  </p>
-                ) : null}
-              </div>
-            )}
-          </otpForm.Field>
-
-          {verifyOtpMutation.isError ? (
-            <Alert variant="destructive">
-              <AlertIcon />
-              <AlertDescription>
-                {getErrorMessage(verifyOtpMutation.error)}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-
-          <Button
-            type="submit"
-            disabled={verifyOtpMutation.isPending}
-            className="h-10 w-full"
-          >
-            {verifyOtpMutation.isPending ? "Verifying..." : "Verify account"}
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10 w-full"
-            onClick={() => setRegisteredEmail("")}
-          >
-            Use a different email
-          </Button>
-        </form>
-      </div>
+      <AuthLayout variant="verification">
+        <AuthSteps labels={steps} current={1} />
+        <AuthMotion kind="verification" />
+        <AuthHeading title="Check your email" focus
+          description={<>We sent a verification code to <strong>{registeredEmail}</strong>.</>} />
+        <VerificationForm email={registeredEmail} pending={verification.isPending}
+          onChangeEmail={() => { setEditingEmail(true); setRegisteredEmail(""); }}
+          onVerify={async (otp) => {
+            await verification.mutateAsync({ email: registeredEmail, otp });
+            setVerified(true);
+            router.replace(ROUTES.recruiterDashboard);
+          }} />
+      </AuthLayout>
     );
   }
 
   return (
-    <div>
-      <StepTracker step={1} />
-
-      <form
-        className="space-y-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          void registerForm.handleSubmit();
-        }}
-      >
-        <div className="space-y-3">
-          <SectionLabel index="1" title="Your account" />
-
-          <registerForm.Field
-            name="name"
-            validators={{
-              onBlur: ({ value }) => {
-                const result =
-                  recruiterRegisterSchema.shape.name.safeParse(value);
-                return result.success
-                  ? undefined
-                  : result.error.issues[0]?.message;
-              },
-            }}
-          >
-            {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor={field.name}>Your name</Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="text"
-                  autoComplete="name"
-                  placeholder="Jordan Rivera"
-                  className="h-10"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
-                {field.state.meta.errors.length > 0 ? (
-                  <p className="text-xs text-destructive">
-                    {field.state.meta.errors[0]}
-                  </p>
-                ) : null}
-              </div>
-            )}
-          </registerForm.Field>
-
-          <registerForm.Field
-            name="email"
-            validators={{
-              onBlur: ({ value }) => {
-                const result =
-                  recruiterRegisterSchema.shape.email.safeParse(value);
-                return result.success
-                  ? undefined
-                  : result.error.issues[0]?.message;
-              },
-            }}
-          >
-            {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor={field.name}>Work email</Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@company.com"
-                  className="h-10"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
-                {field.state.meta.errors.length > 0 ? (
-                  <p className="text-xs text-destructive">
-                    {field.state.meta.errors[0]}
-                  </p>
-                ) : null}
-              </div>
-            )}
-          </registerForm.Field>
-
-          <registerForm.Field
-            name="password"
-            validators={{
-              onBlur: ({ value }) => {
-                const result =
-                  recruiterRegisterSchema.shape.password.safeParse(value);
-                return result.success
-                  ? undefined
-                  : result.error.issues[0]?.message;
-              },
-            }}
-          >
-            {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor={field.name}>Password</Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="At least 8 characters"
-                  className="h-10"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
-                {field.state.meta.errors.length > 0 ? (
-                  <p className="text-xs text-destructive">
-                    {field.state.meta.errors[0]}
-                  </p>
-                ) : null}
-              </div>
-            )}
-          </registerForm.Field>
-        </div>
-
-        <Separator />
-
-        <div className="space-y-3">
-          <SectionLabel index="2" title="Company details" />
-
-          <registerForm.Field
-            name="companyName"
-            validators={{
-              onBlur: ({ value }) => {
-                const result =
-                  recruiterRegisterSchema.shape.companyName.safeParse(value);
-                return result.success
-                  ? undefined
-                  : result.error.issues[0]?.message;
-              },
-            }}
-          >
-            {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor={field.name}>Company name</Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="text"
-                  autoComplete="organization"
-                  placeholder="Acme Inc."
-                  className="h-10"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
-                {field.state.meta.errors.length > 0 ? (
-                  <p className="text-xs text-destructive">
-                    {field.state.meta.errors[0]}
-                  </p>
-                ) : null}
-              </div>
-            )}
-          </registerForm.Field>
-        </div>
-
-        <Separator />
-
-        <div className="space-y-3">
-          <SectionLabel index="3" title="Verification documents" />
-
-          <registerForm.Field name="companyLicensePaper">
-            {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor={field.name}>
-                  Company license / trade document
-                </Label>
-                <PdfFileField
-                  id={field.name}
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                />
-              </div>
-            )}
-          </registerForm.Field>
-
-          <registerForm.Field name="selfDocument">
-            {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor={field.name}>Your identity document</Label>
-                <PdfFileField
-                  id={field.name}
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  onBlur={field.handleBlur}
-                />
-              </div>
-            )}
-          </registerForm.Field>
-        </div>
-
-        {formError ? (
-          <Alert variant="destructive">
-            <AlertIcon />
-            <AlertDescription>{formError}</AlertDescription>
-          </Alert>
-        ) : null}
-
-        {registerMutation.isError ? (
-          <Alert variant="destructive">
-            <AlertIcon />
-            <AlertDescription>
-              {getErrorMessage(registerMutation.error)}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        <Button
-          type="submit"
-          disabled={registerMutation.isPending}
-          className="h-11 w-full rounded-xl bg-[#B8621B] font-bold text-white shadow-md shadow-[#B8621B]/20 transition-all hover:bg-[#9B5115] hover:shadow-lg"
-        >
-          {registerMutation.isPending
-            ? "Submitting application..."
-            : "Create Recruiter Account"}
-        </Button>
-       
+    <AuthLayout variant="recruiter" wide>
+      <AuthSteps labels={steps} current={0} />
+      <AuthHeading title="Register your company" focus={editingEmail}
+        description="Create your recruiter account and provide the documents required for company registration." />
+      <form className={styles.form} ref={element} method="post" noValidate onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}>
+        <fieldset className={styles.fieldset}>
+          <legend>Your account</legend>
+          <div className={styles.fieldGrid}>
+            <form.Field name="name" validators={validateField(recruiterRegisterSchema.shape.name)}>
+              {(field) => <AuthField id="name" name="name" label="Full name" autoComplete="name" value={field.state.value}
+                onBlur={field.handleBlur} onChange={(event) => field.handleChange(event.target.value)}
+                error={field.state.meta.errors[0]} />}
+            </form.Field>
+            <form.Field name="email" validators={validateField(recruiterRegisterSchema.shape.email)}>
+              {(field) => <AuthField id="email" name="email" label="Work email" type="email" autoComplete="email"
+                value={field.state.value} onBlur={field.handleBlur} onChange={(event) => field.handleChange(event.target.value)}
+                error={field.state.meta.errors[0]} />}
+            </form.Field>
+          </div>
+          <form.Field name="password" validators={validateField(recruiterRegisterSchema.shape.password)}>
+            {(field) => <AuthField id="password" name="password" label="Password" hint="Use at least 8 characters."
+              type="password" autoComplete="new-password" value={field.state.value} onBlur={field.handleBlur}
+              onChange={(event) => field.handleChange(event.target.value)} error={field.state.meta.errors[0]} />}
+          </form.Field>
+        </fieldset>
+        <fieldset className={styles.fieldset}>
+          <legend>Company details</legend>
+          <form.Field name="companyName" validators={validateField(recruiterRegisterSchema.shape.companyName)}>
+            {(field) => <AuthField id="companyName" name="companyName" label="Company name" autoComplete="organization"
+              value={field.state.value} onBlur={field.handleBlur} onChange={(event) => field.handleChange(event.target.value)}
+              error={field.state.meta.errors[0]} />}
+          </form.Field>
+        </fieldset>
+        <fieldset className={styles.fieldset}>
+          <legend>Verification documents</legend>
+          <form.Field name="companyLicensePaper" validators={validateField(recruiterRegisterSchema.shape.companyLicensePaper)}>
+            {(field) => <PdfField id={field.name} label="Company license" file={field.state.value}
+              onChange={field.handleChange} onBlur={field.handleBlur} error={field.state.meta.errors[0]} />}
+          </form.Field>
+          <form.Field name="selfDocument" validators={validateField(recruiterRegisterSchema.shape.selfDocument)}>
+            {(field) => <PdfField id={field.name} label="Identity document" file={field.state.value}
+              onChange={field.handleChange} onBlur={field.handleBlur} error={field.state.meta.errors[0]} />}
+          </form.Field>
+        </fieldset>
+        <AuthError>{registration.isError && authError(registration.error, "Unable to register your company. Try again.")}</AuthError>
+        <AuthSubmit label="Create recruiter account" pendingLabel="Creating account…" pending={registration.isPending} />
       </form>
-    </div>
+      <div className={styles.accountLinks}>
+        <Link href={ROUTES.login}>Sign in</Link>
+        <Link href={ROUTES.register}>Create a candidate account</Link>
+      </div>
+    </AuthLayout>
   );
 }

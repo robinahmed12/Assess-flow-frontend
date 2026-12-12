@@ -5,25 +5,23 @@ import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
 import { LandingHero } from "./landing-hero";
 import { LandingPricing } from "./landing-pricing";
-import { LandingSocialProof } from "./landing-social-proof";
-import { LandingStats } from "./landing-stats";
-import { LandingTestimonials } from "./landing-testimonials";
+import { LandingWorkflow } from "./landing-workflow";
+import styles from "./landing.module.css";
 
 export function LandingPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <>
+      <a className={styles.skipLink} href="#main-content">Skip to content</a>
       <LandingHeader />
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className={styles.home}>
         <LandingHero />
-        <LandingSocialProof />
         <LandingFeatures />
-        <LandingStats />
-        <LandingTestimonials />
+        <LandingWorkflow />
         <LandingPricing />
         <LandingFaq />
         <LandingCta />
       </main>
       <LandingFooter />
-    </div>
+    </>
   );
 }

@@ -1,5 +1,5 @@
-import { PageLoader } from "@/src/shared/components/global-loader";
+import { AuthLoading } from "@/src/features/auth/components/auth-layout";
 
 export default function Loading() {
-  return <PageLoader label="Loading recruiter registration..." />;
+  return <AuthLoading variant="recruiter" label="Loading company registration…" />;
 }
