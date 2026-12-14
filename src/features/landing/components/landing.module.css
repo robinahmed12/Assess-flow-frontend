@@ -179,20 +179,6 @@
 
 .brandAccent { color: var(--chart-5); }
 
-.brandMark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: none;
-  place-items: center;
-  border: 1px solid var(--palette-amber);
-  border-radius: 8px;
-  color: var(--palette-sand);
-  background: var(--palette-navy);
-}
-
-.brandMark svg { width: 19px; height: 19px; }
-
 .desktopNav ul, .headerActions {
   display: flex;
   align-items: center;
@@ -654,11 +640,20 @@
 .footer nav a:hover { color: var(--chart-5); text-decoration: underline; text-underline-offset: 4px; }
 
 .copyright {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin-top: 27px;
   padding-top: 18px;
   border-top: 1px solid var(--border);
   color: var(--muted-foreground);
   font-size: .8125rem;
+}
+
+.copyright a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 @media (max-width: 1023px) {

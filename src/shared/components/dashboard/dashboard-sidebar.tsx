@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartLineUpIcon } from "@phosphor-icons/react";
 
+import { AssessFlowMark } from "@/src/shared/components/assessflow-mark";
 import { cn } from "@/src/shared/utils";
 import { dashboardMenus, ROLE_LABELS, type DashboardRole } from "./dashboard-nav";
 
@@ -20,9 +20,7 @@ export function DashboardSidebar({ role, onNavigate }: DashboardSidebarProps) {
   return (
     <div className="flex h-full min-h-screen w-64 flex-col border-r bg-background">
       <Link href="/" className="flex h-16 items-center gap-2 border-b px-6">
-        <span className="flex size-6 items-center justify-center rounded-none bg-primary">
-          <ChartLineUpIcon className="size-3.5 text-primary-foreground" weight="bold" />
-        </span>
+        <AssessFlowMark size={24} />
         <span className="font-heading text-base font-semibold tracking-tight text-foreground">
           AssessFlow
         </span>

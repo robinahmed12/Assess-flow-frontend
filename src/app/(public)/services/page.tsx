@@ -4,7 +4,7 @@ import { ServicesPage } from "@/src/features/public-pages/components/services-pa
 export const metadata: Metadata = {
   title: "Services & Capabilities — AssessFlow",
   description:
-    "Explore AssessFlow's assessment builder, continuous autosave, hybrid grading, and proctoring integrity services.",
+    "Explore the AssessFlow assessment builder, timed candidate workspace, and recruiter scoring and feedback tools.",
 };
 
 export default function Page() {

@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 
+import { assessFlowMarkSrc } from "@/src/shared/components/assessflow-mark";
 import { AppProvider } from "@/src/shared/components/providers/app-provider";
 
 import "./global.css";
@@ -21,6 +22,9 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "AssessFlow",
   description: "Your App",
+  icons: {
+    icon: { url: assessFlowMarkSrc, type: "image/svg+xml", sizes: "any" },
+  },
 };
 
 export default function RootLayout({

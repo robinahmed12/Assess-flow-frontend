@@ -4,7 +4,7 @@ import { PricingPage } from "@/src/features/public-pages/components/pricing-page
 export const metadata: Metadata = {
   title: "Credit-Based Pricing — AssessFlow",
   description:
-    "Pay-as-you-go assessment credit packages. Free for candidates, flexible credits for recruiters, volume tiers for enterprises.",
+    "Compare AssessFlow's pay-as-you-go evaluation credit bundles and learn how recruiters use credits for candidate assessments.",
 };
 
 export default function Page() {

@@ -55,7 +55,10 @@ export function LandingFooter() {
             </nav>
           ))}
         </div>
-        <p className={styles.copyright}>© {new Date().getFullYear()} AssessFlow</p>
+        <div className={styles.copyright}>
+          <p>© {new Date().getFullYear()} AssessFlow</p>
+          <a href="https://storyset.com/">Artwork from Storyset</a>
+        </div>
       </div>
     </footer>
   );
