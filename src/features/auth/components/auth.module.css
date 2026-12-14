@@ -421,8 +421,29 @@
 }
 
 @media (max-width: 899px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  .editorial { display: none; }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .editorial {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .editorialInner {
+    width: calc(100% - 32px);
+    padding-block: 8px;
+  }
+
+  .editorialTitle, .editorialDescription { display: none; }
+
+  .illustration {
+    display: block;
+    width: min(100%, clamp(112px, 36vw, 180px));
+    margin: 0 auto;
+  }
+
   .content { padding-block: 44px 38px; }
 }
 

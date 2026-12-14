@@ -1,3 +1,4 @@
+import { HomeScrollReset } from "./home-scroll-reset";
 import { LandingCta } from "./landing-cta";
 import { LandingFaq } from "./landing-faq";
 import { LandingFeatures } from "./landing-features";
@@ -11,6 +12,7 @@ import styles from "./landing.module.css";
 export function LandingPage() {
   return (
     <>
+      <HomeScrollReset />
       <a className={styles.skipLink} href="#main-content">Skip to content</a>
       <LandingHeader />
       <main id="main-content" tabIndex={-1} className={styles.home}>

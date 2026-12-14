@@ -1,44 +1,71 @@
-import { AttemptPreview, BuilderPreview, ReviewPreview } from "./product-previews";
+import Image from "next/image";
+
 import styles from "./landing.module.css";
 
-const features = [
+const capabilities = [
   {
-    label: "Assessment management",
-    title: "Build assessments around the role.",
-    description: "Save questions in your company’s problem library and reuse them across openings. Set the time limit and passing score, then publish the assessment and invite candidates by email.",
-    Preview: BuilderPreview,
+    illustration: "assessment-builder",
+    title: "Assessment Builder",
+    description: "Create MCQ, written, and coding assessments.",
   },
   {
-    label: "Candidate experience",
-    title: "Give candidates one place to do the work.",
-    description: "Candidates take timed assessments with multiple-choice, written, and coding questions. Answers autosave during the attempt, and candidates can revisit questions before submitting.",
-    Preview: AttemptPreview,
+    illustration: "question-bank",
+    title: "Question Bank",
+    description: "Build and reuse your own question library.",
   },
   {
-    label: "Submission review",
-    title: "Review the work behind each score.",
-    description: "AssessFlow scores multiple-choice answers automatically. Recruiters review written and coding responses, add feedback, and finalize the result for the candidate.",
-    Preview: ReviewPreview,
+    illustration: "candidate-management",
+    title: "Candidate Management",
+    description: "Invite candidates and manage participation.",
+  },
+  {
+    illustration: "assessment-workspace",
+    title: "Assessment Workspace",
+    description: "Provide a focused, timed assessment environment.",
+  },
+  {
+    illustration: "evaluation-scoring",
+    title: "Evaluation & Scoring",
+    description: "Review responses, assign scores, and provide feedback.",
+  },
+  {
+    illustration: "evaluation-credits",
+    title: "Evaluation Credits",
+    description: "Manage credits with pay-as-you-go billing.",
   },
 ] as const;
 
+function CapabilityItem({ illustration, title, description }: (typeof capabilities)[number]) {
+  return (
+    <li className={styles.capabilityItem}>
+      <Image
+        className={styles.capabilityArt}
+        src={`/capabilities/${illustration}.svg`}
+        width={270}
+        height={180}
+        alt=""
+      />
+      <h3>{title}</h3>
+      <p>{description}</p>
+    </li>
+  );
+}
+
 export function LandingFeatures() {
   return (
-    <section className={styles.features} id="features" aria-labelledby="features-heading">
+    <section className={styles.capabilities} id="features" aria-labelledby="features-heading">
       <div className={styles.container}>
-        <div className={styles.sectionIntro}>
-          <h2 id="features-heading">From question bank to candidate results.</h2>
-        </div>
-        {features.map(({ label, title, description, Preview }) => (
-          <article className={styles.feature} key={label}>
-            <div className={styles.featureCopy}>
-              <p className={styles.eyebrow}>{label}</p>
-              <h3>{title}</h3>
-              <p className={styles.description}>{description}</p>
-            </div>
-            <Preview />
-          </article>
-        ))}
+        <header className={styles.capabilityIntro}>
+          <p className={styles.eyebrow}>Platform capabilities</p>
+          <h2 id="features-heading">Everything you need to assess talent.</h2>
+          <p className={styles.capabilitySubtitle}>Purpose-built tools for modern recruitment.</p>
+        </header>
+
+        <ul className={styles.capabilityGrid} role="list">
+          {capabilities.map((capability) => (
+            <CapabilityItem key={capability.illustration} {...capability} />
+          ))}
+        </ul>
       </div>
     </section>
   );
